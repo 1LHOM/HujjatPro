@@ -72,7 +72,6 @@ function App({drafts}) {
       ...current,
       parts: current.parts.map((part, i) => i === doc.step ? {...part, ...change} : part),
     }, ...others])
-    setPage(doc.step)
   }
 
   async function addTemplate(file) {
@@ -162,7 +161,7 @@ function App({drafts}) {
           <span>{doc.step+1}/{parts.length}</span>{parts[doc.step]}<ChevronDown size={18}/>
         </button>
         <Editor doc={doc} update={update} updatePart={updatePart} navigate={navigate} download={requestDownload} busy={busy} openUpload={()=>open('upload')}/>
-        <Preview model={model} page={page} setPage={setPage} expand={()=>open('preview')}/>
+        <Preview key={doc.id} model={model} page={page} setPage={setPage} expand={()=>open('preview')}/>
       </div>
     </main>
     {modal==='templates' && <TemplateDialog current={doc.template} close={close} select={select}/>}

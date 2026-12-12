@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Eye, Maximize2 } from 'lucide-react'
 import { paintCover } from './landscape'
 import { templates } from './templates'
 import { imageSource } from './importDocx'
+import RichPreview from './RichPreview'
 
 import { compactCover, coverTitleSize } from './cover'
 
@@ -44,27 +45,68 @@ function Section({section, page}) {
   </>
 }
 
-function CoursePage({section, page}) {
-  return <>
-    <div className="page-text course-page" tabIndex={0}>
+function CoursePage({section, page, accent}) {
+  return <article className="course-paper" aria-label={section.title} style={{'--accent':accent}}>
+    <div className="course-page-body">
       <h3>{section.title}</h3>
       {section.blocks.map((block, index) => {
-        if (block.kind === 'image') return <img key={index} src={imageSource(block)} alt="Shablondagi rasm"/>
+        if (block.kind === 'rich') return <RichPreview key={index} content={block.content}/>
+        if (block.kind === 'image') return <img key={index} src={imageSource(block)} alt="Shablondagi rasm"
+          style={{width:`calc(${block.width * .75} * var(--word-pt))`}}/>
         if (block.kind === 'table') return <table key={index}><tbody>
           {block.rows.map((row, i) => <tr key={i}>{row.map((cell, j) => <td key={j}>{cell}</td>)}</tr>)}
         </tbody></table>
         return <div key={index}>{block.text.split('\n').map((line, i) => <p key={i}>{line || '\u00a0'}</p>)}</div>
       })}
+      {page > 0 && <span className="course-page-number">{page + 1}</span>}
     </div>
-    {page > 0 && <span className="page-number">{page + 1}</span>}
-  </>
+  </article>
 }
 
-export function Paper({model, page}) {
+function Paper({model, page}) {
   return <div className="paper" style={{'--accent':model.accent}}>
     <div className="sheet" key={page}>
-      {model.kind === 'coursepack' ? <CoursePage section={model.sections[page]} page={page}/> : page === 0 ? <Cover model={model}/> : <Section section={model.sections[page-1]} page={page}/>}
+      {page === 0 ? <Cover model={model}/> : <Section section={model.sections[page-1]} page={page}/>}
     </div>
+  </div>
+}
+
+export function DocumentPages({model, page, onChange, expanded = false}) {
+  const scroller = useRef(null)
+  const reported = useRef(-1)
+  const course = model.kind === 'coursepack'
+
+  useEffect(() => {
+    if (!course || reported.current === page) return
+    const frame = requestAnimationFrame(() => {
+      const element = scroller.current
+      const target = element.children[page]
+      if (!target) return
+      element.scrollTop = target.offsetTop - element.firstElementChild.offsetTop
+      reported.current = page
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [course, page])
+
+  const bodyClass = expanded ? 'large-preview' : 'paper-area'
+  if (!course) return <div className={bodyClass}><Paper model={model} page={page}/></div>
+
+  function scroll(event) {
+    const element = event.currentTarget
+    const offset = element.scrollTop + 5 + element.firstElementChild.offsetTop
+    const atEnd = element.scrollTop + element.clientHeight >= element.scrollHeight - 2
+    const pages = Array.from(element.children)
+    const lastVisible = pages.filter(child => child.offsetTop <= offset).length - 1
+    const index = atEnd ? pages.length - 1 : lastVisible
+    if (index >= 0 && index !== page) {
+      reported.current = index
+      onChange(index)
+    }
+  }
+
+  return <div ref={scroller} className={bodyClass + ' course-scroll'} tabIndex={0}
+    role="region" aria-label="Sahifalarni vertikal ko‘rish" onScroll={scroll}>
+    {model.sections.map((section, index) => <CoursePage key={section.title} section={section} page={index} accent={model.accent}/>)}
   </div>
 }
 
@@ -89,9 +131,7 @@ export default function Preview({model, page, setPage, expand}) {
       <h2><Eye size={21}/>Oldindan ko‘rish</h2>
       <button className="icon-button expand" aria-label="Kattalashtirish" title="Kattalashtirish" onClick={expand}><Maximize2 size={18}/></button>
     </div>
-    <div className="paper-area">
-      <Paper model={model} page={page} />
-    </div>
+    <DocumentPages model={model} page={page} onChange={setPage}/>
     <PageControls page={page} total={model.kind === 'coursepack' ? model.sections.length : model.sections.length + 1} onChange={setPage}/>
   </aside>
 }

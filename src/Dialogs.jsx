@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronRight, FileText, Plus, Trash2, X } from 'lucide-react'
 import { templates, displayDate, completedParts } from './templates'
-import { Miniature, Paper, PageControls } from './Preview'
+import { Miniature, DocumentPages, PageControls } from './Preview'
 import { isCoursePack } from './coursepack'
 
 export function Dialog({title, close, className='', children}) {
@@ -87,9 +87,7 @@ export function TitleDialog({name, close, rename}) {
 
 export function PreviewDialog({model,page,setPage,close,downloadButton}) {
   return <Dialog title="Oldindan ko‘rish" close={close} className="preview-dialog">
-    <div className="large-preview">
-      <Paper model={model} page={page}/>
-    </div>
+    <DocumentPages model={model} page={page} onChange={setPage} expanded/>
     <div className="preview-actions">
       <PageControls page={page} total={model.kind === 'coursepack' ? model.sections.length : model.sections.length + 1} onChange={setPage}/>
       {downloadButton}
@@ -114,7 +112,7 @@ export function HelpDialog({close}) {
   return <Dialog title="Yordam" close={close}>
     <div className="help">
       <h3>Hujjatni qanday yarataman?</h3>
-      <p>«Yangi hujjat» tugmasini bosing va sakkizta bo‘limni ketma-ket to‘ldiring. «Hujjat qo‘shish» orqali joriy bo‘limga tayyor DOCX shablonini yuklashingiz mumkin. Istalgan qismga uning nomi orqali o‘tishingiz mumkin.</p>
+      <p>«Yangi hujjat» tugmasini bosing va sakkizta bo‘limni ketma-ket to‘ldiring. «Hujjat qo‘shish» orqali joriy bo‘limga tayyor DOCX shablonini yuklashingiz mumkin. Istalgan qismga uning nomi orqali o‘tishingiz mumkin. Formatlash panelidan shrift, sarlavha, ro‘yxat, jadval, rasm va havolalarni tanlang. Ko‘rish oynasida sahifalar vertikal joylashadi.</p>
       <h3>Hujjat qayerda saqlanadi?</h3>
       <p>O‘zgarishlar shu qurilmadagi brauzer xotirasiga yoziladi. «Hujjatlarim» orqali qoralamangizni oching. Brauzer ma’lumotlarini tozalasangiz, qoralamalar ham o‘chadi.</p>
       <h3>Qanday qilib Word faylini olaman?</h3>

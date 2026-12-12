@@ -1,9 +1,10 @@
 import {
   AlignmentType, BorderStyle, Document, Footer, Header, HeadingLevel,
   HorizontalPositionRelativeFrom, ImageRun, LineRuleType, Packer, PageNumber,
-  Paragraph, Table, TableCell, TableRow, TextRun, TextWrappingType, VerticalPositionRelativeFrom, WidthType,
+  Paragraph, TableCell, TableRow, TextRun, TextWrappingType, VerticalPositionRelativeFrom,
 } from 'docx'
 import { coverTitleSize } from './cover.js'
+import { documentTable, makeRichExporter } from './richExport.js'
 
 // Layout in points. Word stores distances in twips and font sizes in half-points.
 const width = 210 * 72 / 25.4
@@ -104,15 +105,9 @@ function courseText(text, after = 6) {
 
 function courseTable(rows) {
   const columns = rows.reduce((max, row) => Math.max(max, row.length), 0)
-  const border = {color: 'D9D9D9', style: BorderStyle.SINGLE, size: 4}
-  return new Table({
-    width: {size: 100, type: WidthType.PERCENTAGE},
-    borders: {top: border, bottom: border, left: border, right: border, insideHorizontal: border, insideVertical: border},
-    margins: {top: 80, bottom: 80, left: 100, right: 100},
-    rows: rows.map(row => new TableRow({
-      children: Array.from({length: columns}, (_, index) => new TableCell({children: courseText(row[index] ?? '', 0)})),
-    })),
-  })
+  return documentTable(rows.map(row => new TableRow({
+    children: Array.from({length: columns}, (_, index) => new TableCell({children: courseText(row[index] ?? '', 0)})),
+  })))
 }
 
 function courseImage(block) {
@@ -121,6 +116,7 @@ function courseImage(block) {
     spacing: {before: twips(8), after: twips(8)},
     children: [new ImageRun({
       type: block.format,
+      altText: block.alt ? {name:clean(block.alt), description:clean(block.alt), title:clean(block.alt)} : undefined,
       data: Uint8Array.from(atob(block.data), char => char.charCodeAt(0)),
       transformation: {
         width: Math.max(1, Math.round(block.width * scale)),
@@ -130,10 +126,11 @@ function courseImage(block) {
   })
 }
 
-function courseSection({title, blocks}, index) {
+function courseSection({title, blocks}, index, rich) {
   return [
     new Paragraph({heading: HeadingLevel.HEADING_1, pageBreakBefore: index > 0, text: clean(title)}),
     ...blocks.flatMap(block => {
+      if (block.kind === 'rich') return rich.render(block.content)
       if (block.kind === 'table') return [courseTable(block.rows)]
       if (block.kind === 'image') return [courseImage(block)]
       return courseText(block.text)
@@ -153,7 +150,12 @@ function pageFooter() {
 export async function createDocx(model) {
   const accent = model.accent.replace(/^#/, '')
   const course = model.kind === 'coursepack'
+  const rich = makeRichExporter({clean, makeImage:courseImage})
+  const children = course
+    ? model.sections.flatMap((section, index) => courseSection(section, index, rich))
+    : [...cover(model, accent), ...model.sections.flatMap(section)]
   const document = new Document({
+    numbering: {config:rich.numbering},
     creator: clean(model.author),
     lastModifiedBy: clean(model.author),
     title: clean(model.title),
@@ -167,6 +169,14 @@ export async function createDocx(model) {
       heading2: {
         run: { size: 30, bold: true, color: accent },
         paragraph: { outlineLevel: 1, keepNext: true, spacing: spacing(20, 8) },
+      },
+      heading3: {
+        run: {size:26, bold:true, color:navy},
+        paragraph: {outlineLevel:2, keepNext:true},
+      },
+      heading4: {
+        run: {size:24, bold:true, color:navy},
+        paragraph: {outlineLevel:3, keepNext:true},
       },
     } },
     sections: [{
@@ -182,7 +192,7 @@ export async function createDocx(model) {
       },
       headers: model.coverImage ? { first: coverHeader(model.coverImage) } : {},
       footers: { default: pageFooter() },
-      children: course ? model.sections.flatMap(courseSection) : [...cover(model, accent), ...model.sections.flatMap(section)],
+      children,
     }],
   })
   return Packer.toBlob(document)

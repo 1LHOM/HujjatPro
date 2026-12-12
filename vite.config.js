@@ -1,22 +1,21 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 
-// Distribute the dependency license notices with the standalone HTML file.
+// Include runtime dependency notices in the standalone, offline HTML file.
 const licenses = {
   name: 'license-notices',
   apply: 'build',
   transformIndexHtml() {
-    const dependencies = [
-      'react', 'react-dom', 'scheduler', 'lucide-react', '@fontsource-variable/inter',
-      'docx', 'fflate', 'nanoid',
-    ]
-    const notices = dependencies.map(name => {
-      const license = readFileSync('node_modules/' + name + '/LICENSE', 'utf8')
-      return name + '\n' + license
+    const { packages } = JSON.parse(readFileSync('package-lock.json', 'utf8'))
+    const notices = Object.entries(packages).flatMap(([path, entry]) => {
+      if (!path || entry.dev || path.includes('/@types/')) return []
+      const license = readdirSync(path).find(name => /^LICEN[CS]E(?:[.-].+)?$/i.test(name))
+      if (!license) return []
+      return [path.replace(/^node_modules\//, '') + '\n' + readFileSync(path + '/' + license, 'utf8')]
     })
-    return [{ tag: 'script', attrs: { type: 'text/plain', id: 'licenses' }, children: notices.join('\n') }]
+    return [{ tag: 'script', attrs: { type: 'text/plain', id: 'licenses' }, children: notices.join('\n').replace(/<\/script/gi, '<\\/script') }]
   },
 }
 

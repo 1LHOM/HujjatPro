@@ -59,3 +59,32 @@ test('O‘quv-uslubiy hujjat has eight parts and exports edited template content
   assert.match(parts[3], /Shablondan olingan matn.*<w:tbl>.*Mavzu.*Kirish.*<\/w:tbl>.*Qo‘shimcha matn/s)
   assert.ok(!parts[4].includes('Shablondan olingan matn'))
 })
+
+test('Rich text and editable structures are written as native Word elements', async () => {
+  const doc = newDocument()
+  doc.parts[0].content = {type:'doc', content:[
+    {type:'heading', attrs:{level:1, textAlign:'center', lineSpacing:1.5}, content:[
+      {type:'text', text:'Muharrir sinovi', marks:[
+        {type:'bold'}, {type:'italic'}, {type:'underline'},
+        {type:'textStyle', attrs:{fontFamily:'Times New Roman', fontSize:'24pt', color:'#075EEA'}},
+        {type:'highlight', attrs:{color:'#FFF2A8'}},
+      ]},
+    ]},
+    {type:'orderedList', attrs:{start:3}, content:[
+      {type:'listItem', content:[{type:'paragraph', content:[{type:'text', text:'Uchinchi'}]}]},
+    ]},
+    {type:'paragraph', content:[
+      {type:'text', text:'Manba', marks:[{type:'link', attrs:{href:'https://example.org/'}}]},
+    ]},
+  ]}
+  assert.equal(completedParts(doc)[0], true)
+  const file = await createDocx(asModel(doc))
+  const zip = unzipSync(new Uint8Array(await file.arrayBuffer()))
+  const xml = strFromU8(zip['word/document.xml'])
+  for (const tag of [
+    '<w:b/>', '<w:i/>', '<w:u ', 'w:ascii="Times New Roman"', 'w:val="48"',
+    'w:val="075EEA"', 'w:fill="FFF2A8"', 'w:val="center"', 'w:line="360"', '<w:numPr>', '<w:hyperlink',
+  ]) assert.ok(xml.includes(tag), tag)
+  assert.match(strFromU8(zip['word/numbering.xml']), /w:start w:val="3"/)
+  assert.ok(strFromU8(zip['word/_rels/document.xml.rels']).includes('https://example.org/'))
+})

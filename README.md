@@ -7,11 +7,12 @@ HujjatPro sakkiz bo‘limli o‘quv-uslubiy hujjatlarni brauzerda yaratish va bi
 1. Arxivni oching. `dist` papkasidagi `index.html` faylini zamonaviy brauzerda oching. Bu faylni alohida ko‘chirib ishlatish ham mumkin. Internet va server talab qilinmaydi.
 2. **Yangi hujjat** tugmasini bosing. Sakkiz bo‘lim bo‘sh holda ochiladi.
 3. Bo‘lim matnini yozing yoki **Hujjat qo‘shish** orqali joriy bo‘limga tayyor DOCX shablonini yuklang. Bir bo‘limga bir nechta fayl qo‘shish mumkin.
-4. **Ko‘rib chiqish** orqali hujjatni tekshiring. **DOCX yuklab olish** tugmasi barcha qismlarni bitta Word fayliga yozadi.
+4. Formatlash paneli orqali sarlavha, shrift, o‘lcham, rang, tekislash va qator oralig‘ini tanlang. Ro‘yxat, jadval, rasm va havola qo‘shish mumkin.
+5. **Ko‘rib chiqish** oynasida bo‘limlarni vertikal aylantiring. **DOCX yuklab olish** barcha qismlar va matn formatlarini bitta Word fayliga yozadi.
 
 Import har bir fayldan matn, jadvallar va odatiy rasmlarni oladi. Matn hamda jadval kataklarini tahrirlash mumkin. Fayl hajmi 10 MB gacha. Word’dagi asl sahifalash, shriftlar, murakkab jadvallar va boshqa bezaklar to‘liq ko‘chirilmaydi.
 
-Har bir qism yangi A4 sahifadan boshlanadi. Ko‘rish oynasidagi raqam qism tartibini ko‘rsatadi. Uzun matnni shu oynada aylantirib o‘qish mumkin. Word matnni kerakli miqdordagi sahifalarga bo‘ladi.
+Har bir qism yangi A4 sahifadan boshlanadi. Ko‘rish oynasidagi raqam qism tartibini ko‘rsatadi. Brauzerda uzun bo‘lim bir butun ko‘rinadi. Word uzun matnni kerakli miqdordagi sahifalarga bo‘ladi.
 
 ## Qoralamalar
 

@@ -115,7 +115,7 @@ export default function Editor({doc,update,updatePart,navigate,download,busy,ope
         <p>{description}</p>
       </div>
     </div>}
-    {course ? <CourseFields key={doc.step} part={doc.parts[doc.step]} update={updatePart}/> : doc.step ? <TextFields key={doc.step} doc={doc} update={update}/> : <CoverFields doc={doc} update={update}/>}
+    {course ? <CourseFields key={doc.id + '-' + doc.step} part={doc.parts[doc.step]} update={updatePart}/> : doc.step ? <TextFields key={doc.step} doc={doc} update={update}/> : <CoverFields doc={doc} update={update}/>}
     <div className="form-actions">
       <button className="btn secondary" disabled={!doc.step} onClick={()=>navigate(doc.step-1)}><ArrowLeft/>Orqaga</button>
       {doc.step === (course ? doc.parts.length - 1 : doc.sections.length)

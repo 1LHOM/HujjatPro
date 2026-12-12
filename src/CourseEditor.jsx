@@ -1,30 +1,12 @@
 import { useState } from 'react'
 import { FileText, Plus, Trash2 } from 'lucide-react'
 import { courseParts } from './coursepack'
-import { imageSource } from './importDocx'
+import RichEditor from './RichEditor'
+import { importedContent, plainContent } from './richContent'
 import { Dialog } from './Dialogs'
-
-function EditableTable({rows, update}) {
-  return <div className="import-table-wrap" tabIndex={0} aria-label="Import qilingan jadval">
-    <table className="import-table"><tbody>
-      {rows.map((row, i) => <tr key={i}>
-        {row.map((cell, j) => <td key={j}>
-          <textarea value={cell} rows={2} aria-label={`${i + 1}-qator, ${j + 1}-ustun`}
-            onChange={e => update(rows.map((r, ri) => ri === i
-              ? r.map((c, ci) => ci === j ? e.target.value : c) : r))}/>
-        </td>)}
-      </tr>)}
-    </tbody></table>
-  </div>
-}
 
 function ImportContent({file, update, remove}) {
   const [confirm, setConfirm] = useState(false)
-  const updateBlock = (index, change) => update({
-    ...file,
-    blocks: file.blocks.map((block, i) => i === index ? {...block, ...change} : block),
-  })
-
   return <section className="imported-file">
     <div className="imported-file-header">
       <FileText size={18} />
@@ -34,14 +16,8 @@ function ImportContent({file, update, remove}) {
       </button>
     </div>
     {file.warnings.length > 0 && <p className="upload-warning">{file.warnings.join(' ')}</p>}
-    <div className="imported-blocks">
-      {file.blocks.map((block, index) => {
-        if (block.kind === 'image') return <img key={index} className="import-image" src={imageSource(block)} alt={`Shablondagi rasm ${index + 1}`}/>
-        if (block.kind === 'table') return <EditableTable key={index} rows={block.rows} update={rows => updateBlock(index, {rows})}/>
-        return <textarea key={index} className="import-text" aria-label={`${file.name} matni ${index + 1}`}
-          value={block.text} onChange={e => updateBlock(index, {text: e.target.value})} rows={5}/>
-      })}
-    </div>
+    <RichEditor compact label={`${file.name} matni`} content={importedContent(file)}
+      onChange={content => update({...file, content, blocks: undefined})}/>
     {confirm && <Dialog title="Hujjatni bo‘limdan olib tashlash" close={() => setConfirm(false)}>
       <p>«{file.name}» va shu faylga kiritilgan tahrirlar bo‘limdan olib tashlanadi.</p>
       <div className="dialog-actions">
@@ -112,10 +88,10 @@ export function CourseFields({part, update}) {
     {part.imports.map(file => <ImportContent key={file.id} file={file}
       update={edited => update({imports: part.imports.map(item => item.id === file.id ? edited : item)})}
       remove={() => update({imports: part.imports.filter(item => item.id !== file.id)})}/>)}
-    <label className="field">
+    <div className="field">
       <span>{label}</span>
-      <textarea aria-label={label} placeholder={part.imports.length ? 'Izoh yoki qo‘shimcha matn kiriting' : 'Shu yerda yozishni boshlang'}
-        value={part.text} onChange={e => update({text: e.target.value})} rows={10}/>
-    </label>
+      <RichEditor label={label} content={part.content ?? plainContent(part.text)}
+        onChange={content => update({content, text: ''})}/>
+    </div>
   </div>
 }

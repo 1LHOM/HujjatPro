@@ -1,3 +1,5 @@
+import { hasRichContent } from './richContent.js'
+
 export const courseParts = [
   ['Betlik', 'Muassasa nomi, fan nomi, tuzuvchi va o‘quv yilini kiriting.'],
   ['Namunaviy o‘quv dastur', 'Fan maqsadi, mazmuni va kutiladigan natijalarni kiriting.'],
@@ -25,14 +27,25 @@ export function isCoursePack(doc) {
 }
 
 function hasContent(block) {
+  if (block.kind === 'rich') return hasRichContent(block.content)
   if (block.kind === 'image') return true
   if (block.kind === 'table') return block.rows.some(row => row.some(cell => cell.trim()))
   return Boolean(block.text.trim())
 }
 
+function richOrPlain(content, blocks) {
+  return content ? [{kind: 'rich', content}] : blocks
+}
+
+function contentBlocks(part) {
+  return [
+    ...part.imports.flatMap(file => richOrPlain(file.content, file.blocks)),
+    ...richOrPlain(part.content, [{kind: 'text', text: part.text.trim()}]),
+  ].filter(hasContent)
+}
+
 export function completedCourseParts(doc) {
-  return doc.parts.map(({text, imports}) =>
-    Boolean(text.trim() || imports.some(file => file.blocks.some(hasContent))))
+  return doc.parts.map(part => contentBlocks(part).length > 0)
 }
 
 export function courseModel(doc) {
@@ -43,10 +56,7 @@ export function courseModel(doc) {
     accent: doc.accent,
     sections: doc.parts.map((part, i) => ({
       title: courseParts[i][0],
-      blocks: [
-        ...part.imports.flatMap(file => file.blocks.filter(hasContent)),
-        ...(part.text.trim() ? [{kind: 'text', text: part.text.trim()}] : []),
-      ],
+      blocks: contentBlocks(part),
     })),
   }
 }
