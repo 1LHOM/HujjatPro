@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronRight, FileText, Plus, Trash2, X } from 'lucide-react'
 import { templates, displayDate, completedParts } from './templates'
 import { Miniature, Paper, PageControls } from './Preview'
+import { isCoursePack } from './coursepack'
 
 export function Dialog({title, close, className='', children}) {
   const ref = useRef(null)
@@ -17,7 +18,7 @@ export function Dialog({title, close, className='', children}) {
     }
   },[])
   return <dialog aria-labelledby="dialog-heading" ref={ref} className={className}
-    onCancel={close} onClick={e=>{if(e.target===ref.current)close()}}>
+    onCancel={event => {event.preventDefault(); close()}} onClick={e=>{if(e.target===ref.current)close()}}>
     <div className="dialog-body">
       <div className="dialog-top">
         <h2 id="dialog-heading">{title}</h2>
@@ -59,7 +60,7 @@ export function DocumentsDialog({docs, close, choose, remove, create}) {
             <FileText size={24} color={doc.accent}/>
             <span>
               <strong>{doc.title.trim() || 'Nomsiz hujjat'}</strong>
-              <small>{templates[doc.template].name} · {completedParts(doc).filter(Boolean).length}/6 · {displayDate(doc.date)}</small>
+              <small>{isCoursePack(doc) ? 'O‘quv-uslubiy hujjat' : templates[doc.template].name} · {completedParts(doc).filter(Boolean).length}/{completedParts(doc).length}{doc.date && ` · ${displayDate(doc.date)}`}</small>
             </span>
           </button>
           {index===0 && <Check className="current-check" size={18}/>}
@@ -90,7 +91,7 @@ export function PreviewDialog({model,page,setPage,close,downloadButton}) {
       <Paper model={model} page={page}/>
     </div>
     <div className="preview-actions">
-      <PageControls page={page} onChange={setPage}/>
+      <PageControls page={page} total={model.kind === 'coursepack' ? model.sections.length : model.sections.length + 1} onChange={setPage}/>
       {downloadButton}
     </div>
   </Dialog>
@@ -98,7 +99,7 @@ export function PreviewDialog({model,page,setPage,close,downloadButton}) {
 
 export function DownloadDialog({close,parts,completed,navigate,download,busy}) {
   return <Dialog title="Hujjat hali to‘ldirilmagan" close={close}>
-    <p>Quyidagi qismlarda majburiy maydonlar bo‘sh. Hozir yuklab olsangiz, faylda faqat sarlavhalar va kiritilgan matn bo‘ladi.</p>
+    <p>Quyidagi qismlar hali tayyor emas. Hozir yuklab olsangiz, mavjud matn va materiallar faylga qo‘shiladi.</p>
     <div className="missing-parts">
       {parts.map((name,i)=>!completed[i] && <button key={i} onClick={()=>{close();navigate(i)}}>{i+1}. {name}<ChevronRight size={16}/></button>)}
     </div>
@@ -113,11 +114,11 @@ export function HelpDialog({close}) {
   return <Dialog title="Yordam" close={close}>
     <div className="help">
       <h3>Hujjatni qanday yarataman?</h3>
-      <p>«Yangi hujjat» tugmasini bosing va shablon tanlang. Har bir qismda yulduzcha bilan belgilangan maydonlarni to‘ldiring. Istalgan qismga uning nomi orqali o‘tishingiz mumkin.</p>
+      <p>«Yangi hujjat» tugmasini bosing va sakkizta bo‘limni ketma-ket to‘ldiring. «Hujjat qo‘shish» orqali joriy bo‘limga tayyor DOCX shablonini yuklashingiz mumkin. Istalgan qismga uning nomi orqali o‘tishingiz mumkin.</p>
       <h3>Hujjat qayerda saqlanadi?</h3>
       <p>O‘zgarishlar shu qurilmadagi brauzer xotirasiga yoziladi. «Hujjatlarim» orqali qoralamangizni oching. Brauzer ma’lumotlarini tozalasangiz, qoralamalar ham o‘chadi.</p>
       <h3>Qanday qilib Word faylini olaman?</h3>
-      <p>«DOCX yuklab olish» tugmasini bosing. Olti qism bitta faylga birlashadi. Har bir qism yangi sahifadan boshlanadi. Uzun matn Word’da qo‘shimcha sahifalarga bo‘linadi.</p>
+      <p>«DOCX yuklab olish» tugmasini bosing. Barcha qismlar bitta faylga birlashadi. Har bir qism yangi sahifadan boshlanadi. Uzun matn Word’da qo‘shimcha sahifalarga bo‘linadi.</p>
     </div>
   </Dialog>
 }

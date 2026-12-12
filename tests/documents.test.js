@@ -36,3 +36,26 @@ for (const [key, template] of Object.entries(templates)) {
     })
   })
 }
+
+test('O‘quv-uslubiy hujjat has eight parts and exports edited template content in order', async () => {
+  const doc = newDocument()
+  assert.equal(doc.parts.length, 8)
+  assert.deepEqual(completedParts(doc), Array(8).fill(false))
+  doc.parts[0].text = 'Betlik matni'
+  doc.parts[3].imports.push({blocks: [
+    {kind: 'text', text: 'Shablondan olingan matn'},
+    {kind: 'table', rows: [['Mavzu', 'Soat'], ['Kirish', '2']]},
+  ]})
+  doc.parts[3].text = 'Qo‘shimcha matn'
+  assert.deepEqual(completedParts(doc), [true, false, false, true, false, false, false, false])
+
+  const model = asModel(doc)
+  const blob = await createDocx(model)
+  const xml = strFromU8(unzipSync(new Uint8Array(await blob.arrayBuffer()))['word/document.xml'])
+  const parts = xml.split('<w:pageBreakBefore')
+  assert.equal(parts.length, 8)
+  model.sections.forEach((section, index) => assert.ok(parts[index].includes(section.title)))
+  assert.ok(parts[0].includes('Betlik matni'))
+  assert.match(parts[3], /Shablondan olingan matn.*<w:tbl>.*Mavzu.*Kirish.*<\/w:tbl>.*Qo‘shimcha matn/s)
+  assert.ok(!parts[4].includes('Shablondan olingan matn'))
+})

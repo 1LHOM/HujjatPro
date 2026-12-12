@@ -1,7 +1,7 @@
 import {
   AlignmentType, BorderStyle, Document, Footer, Header, HeadingLevel,
   HorizontalPositionRelativeFrom, ImageRun, LineRuleType, Packer, PageNumber,
-  Paragraph, TextRun, TextWrappingType, VerticalPositionRelativeFrom,
+  Paragraph, Table, TableCell, TableRow, TextRun, TextWrappingType, VerticalPositionRelativeFrom, WidthType,
 } from 'docx'
 import { coverTitleSize } from './cover.js'
 
@@ -94,6 +94,53 @@ function section({ title, blocks }) {
   return paragraphs
 }
 
+function courseText(text, after = 6) {
+  return clean(text).split(/\r\n?|\n/).map(line => new Paragraph({
+    text: line,
+    spacing: spacing(18, after),
+    widowControl: true,
+  }))
+}
+
+function courseTable(rows) {
+  const columns = rows.reduce((max, row) => Math.max(max, row.length), 0)
+  const border = {color: 'D9D9D9', style: BorderStyle.SINGLE, size: 4}
+  return new Table({
+    width: {size: 100, type: WidthType.PERCENTAGE},
+    borders: {top: border, bottom: border, left: border, right: border, insideHorizontal: border, insideVertical: border},
+    margins: {top: 80, bottom: 80, left: 100, right: 100},
+    rows: rows.map(row => new TableRow({
+      children: Array.from({length: columns}, (_, index) => new TableCell({children: courseText(row[index] ?? '', 0)})),
+    })),
+  })
+}
+
+function courseImage(block) {
+  const scale = Math.min(1, (width - 2 * side) * 96 / 72 / block.width, 700 / block.height)
+  return new Paragraph({
+    spacing: {before: twips(8), after: twips(8)},
+    children: [new ImageRun({
+      type: block.format,
+      data: Uint8Array.from(atob(block.data), char => char.charCodeAt(0)),
+      transformation: {
+        width: Math.max(1, Math.round(block.width * scale)),
+        height: Math.max(1, Math.round(block.height * scale)),
+      },
+    })],
+  })
+}
+
+function courseSection({title, blocks}, index) {
+  return [
+    new Paragraph({heading: HeadingLevel.HEADING_1, pageBreakBefore: index > 0, text: clean(title)}),
+    ...blocks.flatMap(block => {
+      if (block.kind === 'table') return [courseTable(block.rows)]
+      if (block.kind === 'image') return [courseImage(block)]
+      return courseText(block.text)
+    }),
+  ]
+}
+
 function pageFooter() {
   return new Footer({ children: [
     new Paragraph({
@@ -105,6 +152,7 @@ function pageFooter() {
 
 export async function createDocx(model) {
   const accent = model.accent.replace(/^#/, '')
+  const course = model.kind === 'coursepack'
   const document = new Document({
     creator: clean(model.author),
     lastModifiedBy: clean(model.author),
@@ -134,7 +182,7 @@ export async function createDocx(model) {
       },
       headers: model.coverImage ? { first: coverHeader(model.coverImage) } : {},
       footers: { default: pageFooter() },
-      children: [...cover(model, accent), ...model.sections.flatMap(section)],
+      children: course ? model.sections.flatMap(courseSection) : [...cover(model, accent), ...model.sections.flatMap(section)],
     }],
   })
   return Packer.toBlob(document)

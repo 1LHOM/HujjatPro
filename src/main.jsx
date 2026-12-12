@@ -4,7 +4,11 @@ import {
   Check, ChevronDown, CircleAlert, CircleHelp, CloudCheck, Download, Eye, FolderOpen,
   LayoutGrid, LoaderCircle, Pencil, Plus,
 } from 'lucide-react'
-import { completedParts, newDocument, readLibrary, saveLibrary, asModel } from './templates'
+import { completedParts, newDocument, asModel } from './templates'
+import { openDrafts } from './library'
+import { courseParts, isCoursePack } from './coursepack'
+import { UploadDialog } from './CourseEditor'
+import { importDocx } from './importDocx'
 import { createDocx } from './export'
 import { coverPng } from './landscape'
 import Editor, { Steps } from './Editor'
@@ -16,23 +20,23 @@ import './style.css'
 
 document.querySelector('link[rel="icon"]').href = logo
 
-function Header({open}) {
+function Header({open, create, legacy}) {
   return <header className="header">
     <div className="container topbar">
       <div className="brand"><img src={logo} width="38" height="40" alt=""/>Hujjat<span>Pro</span></div>
       <div className="separator"/>
       <nav className="main-menu" aria-label="Asosiy menyu">
         <button onClick={()=>open('documents')} aria-label="Hujjatlarim"><FolderOpen/><span>Hujjatlarim</span></button>
-        <button onClick={()=>open('templates')} aria-label="Shablonlar"><LayoutGrid/><span>Shablonlar</span></button>
+        {legacy && <button onClick={()=>open('templates')} aria-label="Shablonlar"><LayoutGrid/><span>Shablonlar</span></button>}
       </nav>
       <button className="help-btn" aria-label="Yordam" onClick={()=>open('help')}><CircleHelp/><span>Yordam</span></button>
-      <button className="btn new-btn" onClick={()=>open('create')} aria-label="Yangi hujjat"><Plus/><span>Yangi hujjat</span></button>
+      <button className="btn new-btn" onClick={create} aria-label="Yangi hujjat"><Plus/><span>Yangi hujjat</span></button>
     </div>
   </header>
 }
 
-function App() {
-  const [docs,setDocs] = useState(readLibrary)
+function App({drafts}) {
+  const [docs,setDocs] = useState(drafts.docs)
   const doc = docs[0]
   const [page,setPage] = useState(doc.step)
   const [modal,open] = useState(null)
@@ -40,12 +44,17 @@ function App() {
   const [busy,setBusy] = useState(false)
   const [notice,setNotice] = useState('')
   const model = asModel(doc)
-  const parts = ['Muqova', ...model.sections.map(s=>s.title)]
+  const course = isCoursePack(doc)
+  const parts = course ? courseParts.map(([name]) => name) : ['Muqova', ...model.sections.map(s=>s.title)]
   const completed = completedParts(doc)
   const title = model.title || 'Nomsiz hujjat'
   const close = ()=>open(null)
 
-  useEffect(()=>{setSaved(saveLibrary(docs))},[docs])
+  useEffect(()=>{
+    let current = true
+    drafts.save(docs).then(ok => { if (current) setSaved(ok) })
+    return () => {current = false}
+  },[docs,drafts])
   useEffect(()=>{document.title=title + ' — HujjatPro'},[title])
   useEffect(()=>{
     if (!notice) return
@@ -56,6 +65,25 @@ function App() {
   function update(change) {
     setDocs(([current, ...others]) => [{...current, ...change, edited:current.edited || change.step == null}, ...others])
     setPage(change.step ?? doc.step)
+  }
+
+  function updatePart(change) {
+    setDocs(([current, ...others]) => [{
+      ...current,
+      parts: current.parts.map((part, i) => i === doc.step ? {...part, ...change} : part),
+    }, ...others])
+    setPage(doc.step)
+  }
+
+  async function addTemplate(file) {
+    const imported = await importDocx(file)
+    updatePart({imports: [...doc.parts[doc.step].imports, imported]})
+    close()
+    setNotice('Hujjat bo‘limga qo‘shildi')
+  }
+
+  function create() {
+    showDocuments([newDocument(), ...docs])
   }
 
   function navigate(step) {
@@ -82,7 +110,7 @@ function App() {
     if (busy) return
     setBusy(true)
     try {
-      const coverImage = await coverPng(model.accent, compactCover(model))
+      const coverImage = course ? undefined : await coverPng(model.accent, compactCover(model))
       const blob = await createDocx({...model,coverImage})
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
@@ -112,7 +140,7 @@ function App() {
   </button>
 
   return <>
-    <Header open={open}/>
+    <Header open={open} create={create} legacy={!course}/>
     <main className="container">
       <div className="title-row">
         <div className="document-title">
@@ -131,16 +159,17 @@ function App() {
       <div className="workspace">
         <Steps doc={doc} parts={parts} completed={completed} navigate={navigate} openTemplates={()=>open('templates')}/>
         <button className="mobile-parts btn secondary" onClick={()=>open('steps')}>
-          <span>{doc.step+1}/6</span>{parts[doc.step]}<ChevronDown size={18}/>
+          <span>{doc.step+1}/{parts.length}</span>{parts[doc.step]}<ChevronDown size={18}/>
         </button>
-        <Editor doc={doc} update={update} navigate={navigate} download={requestDownload} busy={busy}/>
+        <Editor doc={doc} update={update} updatePart={updatePart} navigate={navigate} download={requestDownload} busy={busy} openUpload={()=>open('upload')}/>
         <Preview model={model} page={page} setPage={setPage} expand={()=>open('preview')}/>
       </div>
     </main>
-    {(modal==='templates'||modal==='create') && <TemplateDialog create={modal==='create'} current={doc.template} close={close} select={select}/>}
+    {modal==='templates' && <TemplateDialog current={doc.template} close={close} select={select}/>}
+    {modal==='upload' && <UploadDialog step={doc.step} close={close} add={addTemplate}/>}
     {modal==='documents' && <DocumentsDialog docs={docs} close={close}
       choose={index=>showDocuments([docs[index],...docs.filter((_,i)=>i!==index)])}
-      remove={id=>showDocuments(docs.filter(item=>item.id!==id))} create={()=>open('create')}/>}
+      remove={id=>showDocuments(docs.filter(item=>item.id!==id))} create={create}/>}
     {modal==='rename' && <TitleDialog name={doc.title} close={close} rename={title=>update({title})}/>}
     {modal==='preview' && <PreviewDialog model={model} page={page} setPage={setPage} close={close} downloadButton={downloadButton}/>}
     {modal==='steps' && <Dialog title="Hujjat qismlari" close={close} className="step-dialog">
@@ -156,4 +185,5 @@ function App() {
   </>
 }
 
-createRoot(document.getElementById('root')).render(<App/>)
+const root = createRoot(document.getElementById('root'))
+openDrafts().then(drafts => root.render(<App drafts={drafts}/>))

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { ChevronLeft, ChevronRight, Eye, Maximize2 } from 'lucide-react'
 import { paintCover } from './landscape'
 import { templates } from './templates'
+import { imageSource } from './importDocx'
 
 import { compactCover, coverTitleSize } from './cover'
 
@@ -43,10 +44,26 @@ function Section({section, page}) {
   </>
 }
 
+function CoursePage({section, page}) {
+  return <>
+    <div className="page-text course-page" tabIndex={0}>
+      <h3>{section.title}</h3>
+      {section.blocks.map((block, index) => {
+        if (block.kind === 'image') return <img key={index} src={imageSource(block)} alt="Shablondagi rasm"/>
+        if (block.kind === 'table') return <table key={index}><tbody>
+          {block.rows.map((row, i) => <tr key={i}>{row.map((cell, j) => <td key={j}>{cell}</td>)}</tr>)}
+        </tbody></table>
+        return <div key={index}>{block.text.split('\n').map((line, i) => <p key={i}>{line || '\u00a0'}</p>)}</div>
+      })}
+    </div>
+    {page > 0 && <span className="page-number">{page + 1}</span>}
+  </>
+}
+
 export function Paper({model, page}) {
   return <div className="paper" style={{'--accent':model.accent}}>
     <div className="sheet" key={page}>
-      {page === 0 ? <Cover model={model}/> : <Section section={model.sections[page-1]} page={page}/>}
+      {model.kind === 'coursepack' ? <CoursePage section={model.sections[page]} page={page}/> : page === 0 ? <Cover model={model}/> : <Section section={model.sections[page-1]} page={page}/>}
     </div>
   </div>
 }
@@ -58,11 +75,11 @@ export function Miniature({template}) {
   </span>
 }
 
-export function PageControls({page, onChange}) {
+export function PageControls({page, total, onChange}) {
   return <div className="page-controls">
     <button className="icon-button" disabled={page === 0} onClick={() => onChange(page-1)} aria-label="Oldingi qismni ko‘rish"><ChevronLeft size={19}/></button>
-    <span aria-live="polite"><strong>{page+1}</strong> <span>/</span> 6</span>
-    <button className="icon-button" disabled={page === 5} onClick={() => onChange(page+1)} aria-label="Keyingi qismni ko‘rish"><ChevronRight size={19}/></button>
+    <span aria-live="polite"><strong>{page+1}</strong> <span>/</span> {total}</span>
+    <button className="icon-button" disabled={page === total - 1} onClick={() => onChange(page+1)} aria-label="Keyingi qismni ko‘rish"><ChevronRight size={19}/></button>
   </div>
 }
 
@@ -75,6 +92,6 @@ export default function Preview({model, page, setPage, expand}) {
     <div className="paper-area">
       <Paper model={model} page={page} />
     </div>
-    <PageControls page={page} onChange={setPage}/>
+    <PageControls page={page} total={model.kind === 'coursepack' ? model.sections.length : model.sections.length + 1} onChange={setPage}/>
   </aside>
 }

@@ -426,3 +426,57 @@ dialog::backdrop { background: rgba(21,34,57,.38); }
   .dialog-actions { gap: 6px; }
   .colors > div { gap: 12px; }
 }
+
+/* O‘quv-uslubiy hujjat muharriri */
+.course-sidebar .steps { flex-grow: 0; justify-content: flex-start; }
+.course-sidebar .step-title { text-align: left; white-space: normal; line-height: 1.25; }
+.course-sidebar .step { padding-block: 7px; }
+.course-heading { margin-bottom: 20px; }
+.course-tools {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--hairline);
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.btn.upload-btn { color: var(--bright); background: #f3f8ff; border-color: #cee0ff; }
+.btn.upload-btn:hover { background: #e7f0ff; border-color: #91b9ff; }
+.course-fields { overflow: auto; max-height: 575px; padding: 3px; margin: -3px; }
+.course-fields:has(.imported-file) { max-height: clamp(350px, 47vh, 575px); }
+.course-fields .field { flex: 1; }
+.course-fields .field textarea, .import-text {
+  padding: 12px 14px;
+  min-height: 190px;
+  resize: vertical;
+  line-height: 1.55;
+}
+.course-fields .field textarea { flex: 1; }
+.imported-file {
+  border: 1px solid var(--hairline);
+  min-width: 0;
+  border-radius: 12px;
+  padding: 12px;
+}
+.imported-file-header { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; color: var(--primary); }
+.imported-file-header h3 { flex: 1; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
+.imported-blocks { display: grid; gap: 12px; }
+.import-text { min-height: 112px; }
+.import-image { display: block; width: auto; max-width: 100%; max-height: 280px; object-fit: contain; }
+.import-table-wrap { overflow: auto; }
+.import-table { width: 100%; border-collapse: collapse; }
+.import-table td { padding: 4px; border: 1px solid var(--hairline); }
+.import-table textarea { display: block; padding: 6px; min-width: 90px; min-height: 47px; resize: vertical; }
+.upload-form { display: grid; gap: 15px; }
+.upload-form .dialog-actions { margin-top: 2px; }
+.file-picker { display: grid; gap: 9px; font-size: 14px; font-weight: 550; }
+.file-picker input { width: 100%; padding: 9px; border: 1px solid var(--outline); border-radius: 10px; font-size: 14px; }
+.file-picker input::file-selector-button { cursor: pointer; border: 0; border-radius: 6px; background: #eef5ff; color: var(--bright); padding: 7px 9px; margin-right: 10px; }
+.dialog-body .upload-warning, .upload-warning { color: #a23b22; font-size: 13px; margin-bottom: 8px; }
+.course-page table { width: 100%; border-collapse: collapse; font-size: 11em; margin-bottom: 1em; }
+.course-page td { white-space: pre-wrap; overflow-wrap: anywhere; padding: .45em; border: 1px solid #d9dfe9; }
+.course-page img { display: block; width: auto; max-width: 100%; max-height: 300em; object-fit: contain; margin: 0 0 16em; }
+@media (max-width: 760px) { .course-fields, .course-fields:has(.imported-file) { max-height: none; } }

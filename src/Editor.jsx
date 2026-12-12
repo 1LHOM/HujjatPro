@@ -4,17 +4,19 @@ import {
 } from 'lucide-react'
 import { colors, displayDate, templates } from './templates'
 import { Miniature } from './Preview'
+import { isCoursePack } from './coursepack'
+import { CourseFields, CourseHeading } from './CourseEditor'
 
 export function Steps({doc, parts, completed, navigate, openTemplates}) {
   const count = completed.filter(Boolean).length
-  return <aside className="card sidebar">
+  return <aside className={isCoursePack(doc) ? "card sidebar course-sidebar" : "card sidebar"}>
     <div className="progress">
       <h2>Hujjat qismlari</h2>
       <div className="progress-info">
-        <span>{count} / 6 qism to‘ldirildi</span>
-        <strong>{Math.round(count/6*100)}%</strong>
+        <span>{count} / {parts.length} qism to‘ldirildi</span>
+        <strong>{Math.round(count/parts.length*100)}%</strong>
       </div>
-      <progress max="6" value={count} aria-label="To‘ldirilgan qismlar"/>
+      <progress max={parts.length} value={count} aria-label="To‘ldirilgan qismlar"/>
     </div>
     <nav aria-label="Hujjat qismlari" className="steps">
       {parts.map((part,i) => <button key={i} className={'step' + (completed[i] ? ' completed' : '')}
@@ -24,14 +26,14 @@ export function Steps({doc, parts, completed, navigate, openTemplates}) {
         {doc.step === i && <ChevronRight className="step-arrow" size={18}/>}
       </button>)}
     </nav>
-    <div className="template-box">
+    {!isCoursePack(doc) && <div className="template-box">
       <h3>Shablon</h3>
       <button className="template-select" onClick={openTemplates} aria-label="Shablonni tanlash">
         <Miniature template={doc.template}/>
         <span>{templates[doc.template].name}</span>
         <ChevronDown size={16}/>
       </button>
-    </div>
+    </div>}
   </aside>
 }
 
@@ -101,21 +103,22 @@ function TextFields({doc, update}) {
   </div>
 }
 
-export default function Editor({doc,update,navigate,download,busy}) {
-  const [name,description] = doc.step ? templates[doc.template].sections[doc.step-1]
+export default function Editor({doc,update,updatePart,navigate,download,busy,openUpload}) {
+  const course = isCoursePack(doc)
+  const [name,description] = course ? [] : doc.step ? templates[doc.template].sections[doc.step-1]
     : ['Muqova', 'Hujjatning asosiy ma’lumotlarini kiriting.']
   return <section className="card editor" aria-labelledby="heading">
-    <div className="section-header">
+    {course ? <CourseHeading step={doc.step} openUpload={openUpload}/> : <div className="section-header">
       <div className="section-icon"><FileText size={24}/></div>
       <div>
         <h2 id="heading">{name}</h2>
         <p>{description}</p>
       </div>
-    </div>
-    {doc.step ? <TextFields key={doc.step} doc={doc} update={update}/> : <CoverFields doc={doc} update={update}/>}
+    </div>}
+    {course ? <CourseFields key={doc.step} part={doc.parts[doc.step]} update={updatePart}/> : doc.step ? <TextFields key={doc.step} doc={doc} update={update}/> : <CoverFields doc={doc} update={update}/>}
     <div className="form-actions">
       <button className="btn secondary" disabled={!doc.step} onClick={()=>navigate(doc.step-1)}><ArrowLeft/>Orqaga</button>
-      {doc.step===5
+      {doc.step === (course ? doc.parts.length - 1 : doc.sections.length)
         ? <button className="btn primary" disabled={busy} onClick={download}><Download/>DOCX yuklash</button>
         : <button className="btn primary" onClick={()=>navigate(doc.step+1)}>Keyingi qism<ArrowRight/></button>
       }

@@ -1,3 +1,5 @@
+import { completedCourseParts, courseModel, courseParts, createCoursePack, isCoursePack } from './coursepack.js'
+
 // A cover and five editable sections make up each document.
 export const templates = {
   report: {
@@ -72,7 +74,8 @@ export const colors = [
 
 const storageKey = 'hujjatpro.local.v1'
 
-export function newDocument(template = 'report') {
+export function newDocument(template) {
+  if (!template) return createCoursePack()
   const now = new Date()
   const date = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
   return {
@@ -85,10 +88,17 @@ export function newDocument(template = 'report') {
   }
 }
 
-export function readLibrary() {
+export function readLibrary(stored) {
   try {
-    const data = JSON.parse(localStorage.getItem(storageKey))
-    if (Array.isArray(data) && data.length && data.every(doc => templates[doc.template] && doc.sections?.length === 5)) return data
+    const data = stored ?? JSON.parse(localStorage.getItem(storageKey))
+    if (Array.isArray(data)) {
+      const valid = data.filter(doc => doc && (isCoursePack(doc)
+        ? doc.parts?.length === courseParts.length
+        : templates[doc.template] && doc.sections?.length === 5))
+      if (valid.length && isCoursePack(valid[0])) return valid
+      if (valid.some(isCoursePack)) return valid
+      if (valid.length) return [newDocument(), ...valid]
+    }
   } catch {
     // A browser may block localStorage when opening an HTML file directly.
   }
@@ -105,6 +115,7 @@ export function saveLibrary(documents) {
 }
 
 export function completedParts(doc) {
+  if (isCoursePack(doc)) return completedCourseParts(doc)
   return [Boolean(doc.title.trim() && doc.author.trim()),
     ...doc.sections.map(s => Boolean(s.title.trim() && s.blocks[0].text.trim()))]
 }
@@ -114,6 +125,7 @@ export function displayDate(date) {
 }
 
 export function asModel(doc) {
+  if (isCoursePack(doc)) return courseModel(doc)
   const template = templates[doc.template]
   return {
     type: template.name, title: doc.title.trim(), author: doc.author.trim(),
