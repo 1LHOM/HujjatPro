@@ -14,6 +14,12 @@ Import har bir fayldan matn, jadvallar va odatiy rasmlarni oladi. Matn hamda jad
 
 Har bir qism yangi A4 sahifadan boshlanadi. Ko‘rish oynasidagi raqam qism tartibini ko‘rsatadi. Brauzerda uzun bo‘lim bir butun ko‘rinadi. Word uzun matnni kerakli miqdordagi sahifalarga bo‘ladi.
 
+## Sinov versiyasi
+
+[Sinov saytini](https://hujjatpro-test.vercel.app/) akkauntsiz ochish mumkin. Vercel `test` tarmog‘idagi har bir yangi commitni shu manzilga avtomatik joylaydi. Build tugagach sahifani yangilang.
+
+`main` tarmog‘i [asosiy saytga](https://hujjatpro.vercel.app/) ulanadi. Sinov va asosiy saytdagi qoralamalar har bir manzil uchun brauzerda alohida saqlanadi.
+
 ## Qoralamalar
 
 O‘zgarishlar shu brauzerning mahalliy xotirasida saqlanadi. Eski olti qismli qoralamalar **Hujjatlarim** bo‘limidan ochiladi. Boshqa brauzer, boshqa manzil yoki boshqa fayl yo‘lida qoralamalar ko‘rinmasligi mumkin. Maxfiy oynadan chiqish yoki brauzer xotirasini tozalash qoralamalarni o‘chirishi mumkin. Muhim hujjatlarni DOCX shaklida alohida saqlang.
