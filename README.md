@@ -20,7 +20,7 @@ Har bir qism yangi A4 sahifadan boshlanadi. Ko‘rish oynasidagi raqam qism tart
 
 `main` tarmog‘i [asosiy saytga](https://hujjatpro.vercel.app/) ulanadi. Sinov va asosiy saytdagi qoralamalar har bir manzil uchun brauzerda alohida saqlanadi.
 
-[Loyiha tanlash](https://hujjatpro-test.vercel.app/#loyiha) sahifasida baza, ta’lim shakli, o‘quv yili, ta’lim tizimi, fan toifasi, dars turi va jami soat tanlanadi. Parametrlar PDF sinov namunasida aks etadi. **Hujjat yaratish** tugmasi sakkiz bo‘limli qoralamani muharrirda ochadi. Qavs ichidagi maydonlarni to‘ldirib, qoralamani DOCXga yuklab olish mumkin. Rasmiy dasturlar uchun sahifada `edu.profed.uz` havolasi bor.
+[Loyiha tanlash](https://hujjatpro-test.vercel.app/#loyiha) sahifasida baza, ta’lim shakli, o‘quv yili, ta’lim tizimi, fan toifasi, dars turi va jami soat tanlanadi. Parametrlar PDF sinov namunasida aks etadi. **Hujjat yaratish** tugmasi sakkiz bo‘limli qoralamani muharrirda ochadi. Qavs ichidagi maydonlarni to‘ldirib, qoralamani DOCXga yuklab olish mumkin. Rasmiy dasturlar uchun sahifada `edu.profedu.uz` havolasi bor.
 
 ## Qoralamalar
 

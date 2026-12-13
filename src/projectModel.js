@@ -1,7 +1,7 @@
 import { createCoursePack } from './coursepack.js'
 
 export const defaultSubject = 'Tarmoq tizimlari arxitekturasi va loyihalash'
-export const programPortal = 'https://edu.profed.uz/'
+export const programPortal = 'https://edu.profedu.uz/'
 
 export const presetOptions = [
   {id: '9-day', label: '9-baza kunduzgi', base: '9', form: 'day'},
