@@ -323,7 +323,7 @@ body { min-height: 100vh; }
   .header .help-btn { width: 36px; grid-column: 2; grid-row: 1; }
   .header .new-btn { grid-column: 3; grid-row: 1; }
   .header .legacy-templates { display: none; }
-  .header .main-menu { grid-column: 1 / -1; grid-row: 2; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .header .main-menu { grid-column: 1 / -1; grid-row: 2; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .header .main-menu a { gap: 5px; min-height: 38px; padding-inline: 3px; font-size: clamp(10px, 2.65vw, 12px); }
   .header .main-menu a svg { width: 14px; height: 14px; }
   .site-shell { padding-block: 15px 40px; }
@@ -349,6 +349,9 @@ body { min-height: 100vh; }
   .references-actions { gap: 7px; }
   .references-actions .btn, .reference-dialog-actions .btn { padding-inline: 10px; font-size: 12px; }
   .reference-dialog-actions { justify-content: flex-start; }
+}
+@media (max-width: 370px) {
+  .header .main-menu a { white-space: normal; text-align: center; line-height: 1.15; }
 }
 @media (prefers-reduced-motion: reduce) {
   .shelf-card { transition: none; }
