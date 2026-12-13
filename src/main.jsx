@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   BookOpen, Check, ChevronDown, CircleAlert, CircleHelp, CloudCheck, Download, Eye, FilePenLine, House,
-  LayoutGrid, LoaderCircle, Pencil, Plus,
+  LayoutGrid, LoaderCircle, Pencil, Plus, UserRound,
 } from 'lucide-react'
 import { completedParts, newDocument, asModel } from './templates'
 import { openDrafts } from './library'
+import { openServerLibrary } from './serverLibrary'
 import { courseParts, isCoursePack } from './coursepack'
 import { UploadDialog } from './CourseEditor'
 import { importDocx } from './importDocx'
@@ -35,7 +36,7 @@ function activeRoute() {
   return ['loyiha', 'meyoriy-hujjatlar', 'muharrir'].includes(route) ? route : ''
 }
 
-function Header({open, create, legacy, route}) {
+function Header({open, create, legacy, route, account}) {
   return <header className="header">
     <div className="container topbar">
       <a className="brand" href="#" aria-label="HujjatPro"><img src={logo} width="38" height="40" alt=""/>Hujjat<span>Pro</span></a>
@@ -47,6 +48,9 @@ function Header({open, create, legacy, route}) {
       </nav>
       {legacy && route === 'muharrir' && <button className="icon-button legacy-templates" onClick={()=>open('templates')}
         aria-label="Shablonlar" title="Shablonlar"><LayoutGrid size={18}/></button>}
+      {account && (account.user ? <button className="session-link" type="button" onClick={()=>open('account')} aria-label="Hisob">
+        <UserRound size={19}/><span>{account.user.username}</span>
+      </button> : <a className="session-link" href="/accounts/login/" aria-label="Kirish"><UserRound size={19}/><span>Kirish</span></a>)}
       <button className="help-btn" aria-label="Yordam" onClick={()=>open('help')}><CircleHelp/><span>Yordam</span></button>
       <button className="btn new-btn" onClick={create} aria-label="Yangi hujjat"><Plus/><span>Yangi hujjat</span></button>
     </div>
@@ -195,14 +199,24 @@ function App({drafts}) {
     else open('download')
   }
 
+  async function signOut() {
+    try {
+      await drafts.account.signOut()
+      window.location.reload()
+    } catch {
+      setNotice('Hisobdan chiqib bo‘lmadi. Qayta urinib ko‘ring.')
+    }
+  }
+
   const downloadButton = <button className="btn primary download-btn" disabled={busy} onClick={requestDownload}>
     {busy ? <><LoaderCircle className="spin"/>Tayyorlanmoqda…</> : <><Download/><span>DOCX<span className="long-label"> yuklab olish</span></span></>}
   </button>
 
   return <>
-    <Header open={open} create={()=>create()} legacy={!course} route={route}/>
+    <Header open={open} create={()=>create()} legacy={!course} route={route} account={drafts.account}/>
+    {drafts.unavailable && <p className="container server-alert" role="alert">Serverdagi fayllarni ochib bo‘lmadi. Sahifani yangilab ko‘ring.</p>}
     {!route && <HomePage docs={docs} openDocument={openDocument} manage={()=>open('documents')} create={()=>create()}/>}
-    {route === 'meyoriy-hujjatlar' && <ReferencesPage items={references} saveItems={saveReferences}/>}
+    {route === 'meyoriy-hujjatlar' && <ReferencesPage items={references} saveItems={saveReferences} remote={Boolean(drafts.account?.user)}/>}
     {route === 'loyiha' && <ProjectPage project={project} setProject={setProject} subject={subject} setSubject={setSubject}
       onBack={()=>changePage('muharrir')} onCreate={create}/>}
     {route === 'muharrir' && <main className="container">
@@ -211,7 +225,7 @@ function App({drafts}) {
           <h1 title={title}>{title}</h1>
           <button className="icon-button rename-btn" aria-label="Hujjat nomini o‘zgartirish" onClick={()=>open('rename')}><Pencil size={18}/></button>
         </div>
-        <div className={'saved' + (!saved ? ' unsaved' : '')} title={saved ? 'Shu brauzerda avtomatik saqlandi' : 'Brauzer xotirasini tekshiring'}>
+        <div className={'saved' + (!saved ? ' unsaved' : '')} title={saved ? (drafts.account?.user ? 'Serverda avtomatik saqlandi' : 'Shu brauzerda avtomatik saqlandi') : 'Saqlash holatini tekshiring'}>
           {saved ? <><CloudCheck size={19}/>Saqlandi</> : <><CircleAlert size={18}/>Saqlanmadi</>}
         </div>
         <div className="title-actions">
@@ -219,7 +233,7 @@ function App({drafts}) {
           {downloadButton}
         </div>
       </div>
-      {!saved && <p className="save-alert">Brauzer qoralamani saqlay olmadi. Sahifani yopishdan oldin DOCX faylini yuklab oling.</p>}
+      {!saved && <p className="save-alert">Qoralama saqlanmadi. Sahifani yopishdan oldin DOCX faylini yuklab oling.</p>}
       <div className="workspace">
         <Steps doc={doc} parts={parts} completed={completed} navigate={navigate} openTemplates={()=>open('templates')}/>
         <button className="mobile-parts btn secondary" onClick={()=>open('steps')}>
@@ -231,7 +245,7 @@ function App({drafts}) {
     </main>}
     {modal==='templates' && <TemplateDialog current={doc.template} close={close} select={select}/>}
     {modal==='upload' && <UploadDialog step={doc.step} close={close} add={addTemplate}/>}
-    {modal==='documents' && <DocumentsDialog docs={docs} close={close}
+    {modal==='documents' && <DocumentsDialog docs={docs} close={close} remote={Boolean(drafts.account?.user)}
       choose={openDocument}
       remove={id=>showDocuments(docs.filter(item=>item.id!==id))} create={()=>create()}/>}
     {modal==='rename' && <TitleDialog name={doc.title} close={close} rename={title=>update({title})}/>}
@@ -240,6 +254,13 @@ function App({drafts}) {
       <Steps doc={doc} parts={parts} completed={completed} navigate={i=>{navigate(i);close()}} openTemplates={()=>open('templates')}/>
     </Dialog>}
     {modal==='help' && <HelpDialog close={close}/>}
+    {modal==='account' && drafts.account?.user && <Dialog title={drafts.account.user.username} close={close}>
+      <p>Hisobdagi hujjatlaringiz serverda saqlanadi.</p>
+      <div className="dialog-actions">
+        {drafts.account.user.staff && <a className="btn secondary shelf-button" href="/admin/">Admin paneli</a>}
+        <button className="btn primary" onClick={signOut}>Chiqish</button>
+      </div>
+    </Dialog>}
     {modal==='download' && <DownloadDialog parts={parts} completed={completed} close={close} navigate={navigate} busy={busy} download={download}/>}
     {modal==='error' && <Dialog title="Faylni yaratib bo‘lmadi" close={close}>
       <p>Ma’lumotlaringiz muharrirda saqlanib turibdi. Qayta urinib ko‘ring.</p>
@@ -250,4 +271,4 @@ function App({drafts}) {
 }
 
 const root = createRoot(document.getElementById('root'))
-openDrafts().then(drafts => root.render(<App drafts={drafts}/>))
+openServerLibrary(openDrafts).then(drafts => root.render(<App drafts={drafts}/>))

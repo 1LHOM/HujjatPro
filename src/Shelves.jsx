@@ -141,11 +141,15 @@ function ReferenceDialog({item, close, remove}) {
   const [url, setUrl] = useState('')
   const [confirm, setConfirm] = useState(false)
   useEffect(() => {
+    if (item.fileUrl) {
+      setUrl(item.fileUrl)
+      return
+    }
     const file = item.type === 'PDF' ? new Blob([item.file], {type: 'application/pdf'}) : item.file
     const href = URL.createObjectURL(file)
     setUrl(href)
     return () => URL.revokeObjectURL(href)
-  }, [item.file])
+  }, [item.file, item.fileUrl, item.type])
 
   return <Dialog title={item.title} close={close} className="reference-dialog">
     <div className="reference-dialog-preview"><CoverFrame tone="sage"><ReferenceCover item={item}/></CoverFrame></div>
@@ -179,7 +183,7 @@ async function readReference(file) {
   return {...base, type: 'DOCX', blocks: blocks.slice(0, 12)}
 }
 
-export function ReferencesPage({items, saveItems}) {
+export function ReferencesPage({items, saveItems, remote}) {
   const picker = useRef(null)
   const [query, setQuery] = useState('')
   const [busy, setBusy] = useState(false)
@@ -213,14 +217,14 @@ export function ReferencesPage({items, saveItems}) {
       return [...unique, ...current]
     })
     setMessage([count ? `${count} ta hujjat qo‘shildi.` : '', ...errors,
-      persisted ? '' : 'Brauzer fayllarni saqlay olmadi. Sahifa yangilanganda bu fayllar yo‘qoladi.'].filter(Boolean).join(' '))
+      persisted ? '' : remote ? 'Ayrim fayllar serverga saqlanmadi.' : 'Brauzer fayllarni saqlay olmadi. Sahifa yangilanganda bu fayllar yo‘qoladi.'].filter(Boolean).join(' '))
     setBusy(false)
   }
 
   async function remove(id) {
     setSelected(null)
     const saved = await saveItems(current => current.filter(item => item.id !== id))
-    setMessage(saved ? 'Hujjat javondan olib tashlandi.' : 'O‘zgarishni brauzer xotirasida saqlab bo‘lmadi.')
+    setMessage(saved ? 'Hujjat javondan olib tashlandi.' : 'O‘zgarishni saqlab bo‘lmadi.')
   }
 
   return <main className="site-shell container">

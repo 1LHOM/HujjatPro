@@ -44,10 +44,10 @@ export function TemplateDialog({create, current, close, select}) {
   </Dialog>
 }
 
-export function DocumentsDialog({docs, close, choose, remove, create}) {
+export function DocumentsDialog({docs, close, choose, remove, create, remote}) {
   const [pending, setPending] = useState(null)
   return <Dialog title="Hujjatlarim" close={close}>
-    <p>Qoralamalar faqat shu brauzerda saqlanadi.</p>
+    <p>{remote ? 'Qoralamalar hisobingizda saqlanadi.' : 'Qoralamalar shu brauzerda saqlanadi.'}</p>
     <div className="document-list">
       {docs.map((doc,index) => pending===doc.id
         ? <div className="delete-row" key={doc.id}>

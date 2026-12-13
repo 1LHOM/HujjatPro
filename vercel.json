@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "django",
+  "buildCommand": "npm ci && npm run build && python manage.py prepare_vercel",
+  "rewrites": [
+    {"source": "/", "destination": "/static/frontend/index.html"}
+  ]
+}

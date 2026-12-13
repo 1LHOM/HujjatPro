@@ -26,6 +26,29 @@ Har bir qism yangi A4 sahifadan boshlanadi. Ko‘rish oynasidagi raqam qism tart
 
 [Loyiha tanlash](https://hujjatpro-test.vercel.app/#loyiha) sahifasida baza, ta’lim shakli, o‘quv yili, ta’lim tizimi, fan toifasi, dars turi va jami soat tanlanadi. Parametrlar PDF sinov namunasida aks etadi. **Hujjat yaratish** tugmasi sakkiz bo‘limli qoralamani muharrirda ochadi. Qavs ichidagi maydonlarni to‘ldirib, qoralamani DOCXga yuklab olish mumkin. Rasmiy dasturlar uchun sahifada `edu.profedu.uz` havolasi bor.
 
+## Django backend
+
+Django loyihasi muharrirning qoralama ma’lumotlarini va yuklangan PDF yoki DOCX fayllarni hisob egasiga bog‘lab saqlaydi. Hisob bilan kirganda serverdagi javon ochiladi. Mehmon rejimi avvalgidek shu brauzerdagi qoralamalarni ochadi. PDF namunasini tayyorlash va DOCX eksporti brauzerda bajariladi.
+
+Mahalliy test uchun Python 3.12 va Node.js 22.13 yoki yangiroq versiya kerak. Quyidagi buyruqlar mavjud SQLite bazasidagi test superuseriga avtomatik tarzda yangi parol yozmaydi.
+
+```sh
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+npm ci
+npm run build
+python manage.py migrate
+HUJJATPRO_TEST_ADMIN_PASSWORD=root python manage.py bootstrap_test_admin
+python manage.py runserver 127.0.0.1:3000
+```
+
+[Mahalliy Django admin](http://localhost:3000/admin/) uchun foydalanuvchi nomi `admin`, test paroli `root`. [Muharrir](http://localhost:3000/) ham shu serverda ishlaydi. Test SQLite fayli `.local/db.sqlite3` da turadi.
+
+Vercel test loyihasida to‘liq backendni yoqish uchun doimiy PostgreSQL `DATABASE_URL` va `DJANGO_SECRET_KEY` muhit o‘zgaruvchilarini sozlang. Vercel build migratsiyalarni bajaradi. Hosted admin uchun Django `createsuperuser` buyrug‘ini shu bazaga ulangan holda ishlating. Mahalliy test superuserini yaratish buyrug‘i Vercel’da ishlamaydi. Vercel Functions so‘rov va javob hajmi chegaralari katta fayllarga ham tatbiq etiladi.
+
+Backend sinovlari uchun `python manage.py test workspace_api` buyrug‘ini ishlating.
+
 ## Qoralamalar
 
 O‘zgarishlar shu brauzerning mahalliy xotirasida saqlanadi. Eski olti qismli qoralamalar **Hujjatlarim** bo‘limidan ochiladi. Boshqa brauzer, boshqa manzil yoki boshqa fayl yo‘lida qoralamalar ko‘rinmasligi mumkin. Maxfiy oynadan chiqish yoki brauzer xotirasini tozalash qoralamalarni o‘chirishi mumkin. Muhim hujjatlarni DOCX shaklida alohida saqlang.
@@ -55,4 +78,4 @@ npm run build
 - `src/export.js` Word hujjatini brauzerning o‘zida yaratadi.
 - `dist/index.html` tarqatishga tayyor fayl. Unda kerakli shrift, belgilar, kutubxonalar va ularning litsenziyalari bor.
 
-Hozirgi versiyada backend yoki tashqi API ishlatilmaydi.
+Mustaqil HTML fayli Django serverisiz ham brauzer xotirasi bilan ishlaydi.

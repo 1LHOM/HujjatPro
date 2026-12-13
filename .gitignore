@@ -1,3 +1,13 @@
 node_modules/
 dist/
 *.zip
+
+# Django local environment and state
+.venv/
+.local/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+staticfiles/
