@@ -10,6 +10,32 @@ function getWorker() {
   return worker
 }
 
+function loadPdf(bytes) {
+  return getDocument({data: new Uint8Array(bytes), worker: getWorker(), useSystemFonts: true})
+}
+
+function renderPage(page, scale) {
+  const canvas = document.createElement('canvas')
+  const viewport = page.getViewport({scale})
+  canvas.width = Math.ceil(viewport.width)
+  canvas.height = Math.ceil(viewport.height)
+  return {canvas, rendering: page.render({canvas, viewport})}
+}
+
+export async function pdfCover(file) {
+  const task = loadPdf(await file.arrayBuffer())
+  try {
+    const pdf = await task.promise
+    const page = await pdf.getPage(1)
+    const size = page.getViewport({scale: 1})
+    const {canvas, rendering} = renderPage(page, 540 / Math.max(size.width, size.height))
+    await rendering.promise
+    return canvas.toDataURL('image/webp', .85)
+  } finally {
+    await task.destroy()
+  }
+}
+
 export default function ProgramPdfViewer({bytes, url}) {
   const canvas = useRef(null)
   const [zoom, setZoom] = useState(100)
@@ -23,16 +49,13 @@ export default function ProgramPdfViewer({bytes, url}) {
 
     async function render() {
       try {
-        task = getDocument({data: new Uint8Array(bytes.slice(0)), worker: getWorker(), useSystemFonts: true})
-        const document = await task.promise
-        const page = await document.getPage(1)
+        task = loadPdf(bytes.slice(0))
+        const pdf = await task.promise
+        const page = await pdf.getPage(1)
         if (!active) return
 
-        const image = window.document.createElement('canvas')
-        const viewport = page.getViewport({scale: 1.65})
-        image.width = Math.ceil(viewport.width)
-        image.height = Math.ceil(viewport.height)
-        renderTask = page.render({canvas: image, viewport})
+        const {canvas: image, rendering} = renderPage(page, 1.65)
+        renderTask = rendering
         await renderTask.promise
         if (!active) return
 

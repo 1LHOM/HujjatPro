@@ -71,6 +71,15 @@ function Paper({model, page}) {
   </div>
 }
 
+export function CoverThumbnail({model}) {
+  if (model.kind === 'coursepack') {
+    const cover = model.sections[0]
+    return <CoursePage section={cover.blocks.length ? cover : {...cover, title: model.title || cover.title}}
+      page={0} accent={model.accent}/>
+  }
+  return <Paper model={model} page={0}/>
+}
+
 export function DocumentPages({model, page, onChange, expanded = false}) {
   const scroller = useRef(null)
   const reported = useRef(-1)

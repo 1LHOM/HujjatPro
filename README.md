@@ -14,6 +14,10 @@ Import har bir fayldan matn, jadvallar va odatiy rasmlarni oladi. Matn hamda jad
 
 Har bir qism yangi A4 sahifadan boshlanadi. Ko‘rish oynasidagi raqam qism tartibini ko‘rsatadi. Brauzerda uzun bo‘lim bir butun ko‘rinadi. Word uzun matnni kerakli miqdordagi sahifalarga bo‘ladi.
 
+**Asosiy sahifa** saqlangan qoralamalarni betligi bilan ko‘rsatadi. Kartochka hujjatni muharrirda ochadi. **Tayyor shablonlar** javonidagi sakkizta DOCX faylni alohida yuklab olish mumkin.
+
+**Me’yoriy hujjatlar** bo‘limiga portaldan yuklab olgan PDF yoki DOCX fayllaringizni qo‘lda qo‘shing. PDFning birinchi sahifasi va DOCX tarkibining boshi A4 portret kartochkada ko‘rinadi. Javon shu brauzerda saqlanadi.
+
 ## Sinov versiyasi
 
 [Sinov saytini](https://hujjatpro-test.vercel.app/) akkauntsiz ochish mumkin. Vercel `test` tarmog‘idagi har bir yangi commitni shu manzilga avtomatik joylaydi. Build tugagach sahifani yangilang.

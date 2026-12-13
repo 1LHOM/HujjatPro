@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  Check, ChevronDown, CircleAlert, CircleHelp, CloudCheck, Download, Eye, FolderOpen,
-  LayoutGrid, LoaderCircle, Pencil, Plus, SlidersHorizontal,
+  BookOpen, Check, ChevronDown, CircleAlert, CircleHelp, CloudCheck, Download, Eye, FilePenLine, House,
+  LayoutGrid, LoaderCircle, Pencil, Plus,
 } from 'lucide-react'
 import { completedParts, newDocument, asModel } from './templates'
 import { openDrafts } from './library'
@@ -14,25 +14,39 @@ import { coverPng } from './landscape'
 import Editor, { Steps } from './Editor'
 import Preview from './Preview'
 import ProjectPage from './ProjectPage'
+import { HomePage, ReferencesPage } from './Shelves'
 import { defaultProject, defaultSubject } from './projectModel'
 import { compactCover } from './cover'
 import { Dialog, DocumentsDialog, DownloadDialog, HelpDialog, PreviewDialog, TemplateDialog, TitleDialog } from './Dialogs'
 import logo from './logo.svg?inline'
 import './style.css'
+import './shelves.css'
 
 document.querySelector('link[rel="icon"]').href = logo
 
-function Header({open, create, legacy, projectPage, changePage}) {
+const navigation = [
+  ['', 'Asosiy sahifa', House],
+  ['loyiha', 'Hujjat yaratish', FilePenLine],
+  ['meyoriy-hujjatlar', 'Me’yoriy hujjatlar', BookOpen],
+]
+
+function activeRoute() {
+  const route = window.location.hash.slice(1)
+  return ['loyiha', 'meyoriy-hujjatlar', 'muharrir'].includes(route) ? route : ''
+}
+
+function Header({open, create, legacy, route}) {
   return <header className="header">
     <div className="container topbar">
-      <div className="brand"><img src={logo} width="38" height="40" alt=""/>Hujjat<span>Pro</span></div>
-      <div className="separator"/>
+      <a className="brand" href="#" aria-label="HujjatPro"><img src={logo} width="38" height="40" alt=""/>Hujjat<span>Pro</span></a>
       <nav className="main-menu" aria-label="Asosiy menyu">
-        <button onClick={()=>open('documents')} aria-label="Hujjatlarim"><FolderOpen/><span>Hujjatlarim</span></button>
-        {legacy && <button onClick={()=>open('templates')} aria-label="Shablonlar"><LayoutGrid/><span>Shablonlar</span></button>}
-        <button className="project-nav" aria-label="Loyiha tanlash" aria-current={projectPage ? 'page' : undefined}
-          onClick={()=>changePage(true)}><SlidersHorizontal/><span>Loyiha tanlash</span></button>
+        {navigation.map(([path, title, Icon]) => <a key={title} href={'#' + path}
+          aria-current={route === path || (path === 'loyiha' && route === 'muharrir') ? 'page' : undefined}>
+          <Icon size={18} aria-hidden="true"/>{title}
+        </a>)}
       </nav>
+      {legacy && route === 'muharrir' && <button className="icon-button legacy-templates" onClick={()=>open('templates')}
+        aria-label="Shablonlar" title="Shablonlar"><LayoutGrid size={18}/></button>}
       <button className="help-btn" aria-label="Yordam" onClick={()=>open('help')}><CircleHelp/><span>Yordam</span></button>
       <button className="btn new-btn" onClick={create} aria-label="Yangi hujjat"><Plus/><span>Yangi hujjat</span></button>
     </div>
@@ -41,7 +55,9 @@ function Header({open, create, legacy, projectPage, changePage}) {
 
 function App({drafts}) {
   const [docs,setDocs] = useState(drafts.docs)
-  const [projectPage, setProjectPage] = useState(() => window.location.hash === '#loyiha')
+  const [route, setRoute] = useState(activeRoute)
+  const [references, setReferences] = useState(drafts.references ?? [])
+  const currentReferences = useRef(references)
   const [project, setProject] = useState(defaultProject)
   const [subject, setSubject] = useState(defaultSubject)
   const doc = docs[0]
@@ -63,11 +79,18 @@ function App({drafts}) {
     return () => {current = false}
   },[docs,drafts])
   useEffect(() => {
-    const sync = () => setProjectPage(window.location.hash === '#loyiha')
+    const sync = () => {
+      setRoute(activeRoute())
+      open(null)
+      window.scrollTo({top: 0})
+    }
     window.addEventListener('hashchange', sync)
     return () => window.removeEventListener('hashchange', sync)
   },[])
-  useEffect(()=>{document.title=(projectPage ? 'Loyiha tanlash' : title) + ' — HujjatPro'},[title, projectPage])
+  useEffect(() => {
+    const pageTitle = route === 'muharrir' ? title : navigation.find(([path]) => path === route)[1]
+    document.title = pageTitle + ' — HujjatPro'
+  }, [title, route])
   useEffect(()=>{
     if (!notice) return
     const timer = setTimeout(()=>setNotice(''), 3400)
@@ -93,18 +116,34 @@ function App({drafts}) {
     setNotice('Hujjat bo‘limga qo‘shildi')
   }
 
-  function changePage(showProject) {
+  function changePage(path) {
     const url = new URL(window.location.href)
-    url.hash = showProject ? 'loyiha' : ''
+    url.hash = path
     if (url.href !== window.location.href) window.history.pushState(null, '', url)
-    setProjectPage(showProject)
+    setRoute(path)
     close()
     window.scrollTo({top:0})
   }
 
-  function create(draft = newDocument()) {
+  function create(draft = {...newDocument(), edited: true}) {
     showDocuments([draft, ...docs])
-    changePage(false)
+    changePage('muharrir')
+  }
+
+  function openDocument(index) {
+    showDocuments([docs[index], ...docs.filter((_, i) => i !== index)])
+    changePage('muharrir')
+  }
+
+  async function saveReferences(update) {
+    const next = update(currentReferences.current)
+    currentReferences.current = next
+    setReferences(next)
+    try {
+      return await drafts.saveReferences?.(next) ?? false
+    } catch {
+      return false
+    }
   }
 
   function navigate(step) {
@@ -161,9 +200,12 @@ function App({drafts}) {
   </button>
 
   return <>
-    <Header open={open} create={()=>create()} legacy={!course && !projectPage} projectPage={projectPage} changePage={changePage}/>
-    {projectPage ? <ProjectPage project={project} setProject={setProject} subject={subject} setSubject={setSubject}
-      onBack={()=>changePage(false)} onCreate={create}/> : <main className="container">
+    <Header open={open} create={()=>create()} legacy={!course} route={route}/>
+    {!route && <HomePage docs={docs} openDocument={openDocument} manage={()=>open('documents')} create={()=>create()}/>}
+    {route === 'meyoriy-hujjatlar' && <ReferencesPage items={references} saveItems={saveReferences}/>}
+    {route === 'loyiha' && <ProjectPage project={project} setProject={setProject} subject={subject} setSubject={setSubject}
+      onBack={()=>changePage('muharrir')} onCreate={create}/>}
+    {route === 'muharrir' && <main className="container">
       <div className="title-row">
         <div className="document-title">
           <h1 title={title}>{title}</h1>
@@ -190,7 +232,7 @@ function App({drafts}) {
     {modal==='templates' && <TemplateDialog current={doc.template} close={close} select={select}/>}
     {modal==='upload' && <UploadDialog step={doc.step} close={close} add={addTemplate}/>}
     {modal==='documents' && <DocumentsDialog docs={docs} close={close}
-      choose={index=>{showDocuments([docs[index],...docs.filter((_,i)=>i!==index)]); changePage(false)}}
+      choose={openDocument}
       remove={id=>showDocuments(docs.filter(item=>item.id!==id))} create={()=>create()}/>}
     {modal==='rename' && <TitleDialog name={doc.title} close={close} rename={title=>update({title})}/>}
     {modal==='preview' && <PreviewDialog model={model} page={page} setPage={setPage} close={close} downloadButton={downloadButton}/>}

@@ -22,6 +22,7 @@ const licenses = {
 
 export default defineConfig({
   plugins: [react(), viteSingleFile(), licenses],
+  assetsInclude: ['**/*.docx'],
   base: './',
   build: { target: 'es2020', cssCodeSplit: false },
 })

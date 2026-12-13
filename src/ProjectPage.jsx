@@ -4,7 +4,7 @@ import {
 } from 'lucide-react'
 import { courseParts } from './coursepack'
 import {
-  defaultProject, defaultSubject, makeProjectDraft, presetOptions, programPortal, projectFields, projectPreset,
+  defaultSubject, makeProjectDraft, presetOptions, projectFields, projectPreset,
 } from './projectModel'
 import { createProgramPdf } from './programPdf'
 import ProgramPdfViewer from './ProgramPdfViewer'
@@ -66,8 +66,8 @@ export default function ProjectPage({project, setProject, subject, setSubject, o
         <h1>Loyiha tanlash</h1>
         <p>Ta’lim parametrlarini belgilang, dastur namunasini ko‘ring va o‘quv-uslubiy majmua yarating.</p>
       </div>
-      <a className="project-portal-link" href={programPortal} target="_blank" rel="noreferrer">
-        <BookOpen size={17}/>Me’yoriy hujjatlar portali<ArrowUpRight size={15}/>
+      <a className="project-portal-link" href="#meyoriy-hujjatlar">
+        <BookOpen size={17}/>Me’yoriy hujjatlar<ArrowUpRight size={15}/>
       </a>
     </div>
 
