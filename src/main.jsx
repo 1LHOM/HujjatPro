@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Check, ChevronDown, CircleAlert, CircleHelp, CloudCheck, Download, Eye, FolderOpen,
-  LayoutGrid, LoaderCircle, Pencil, Plus,
+  LayoutGrid, LoaderCircle, Pencil, Plus, SlidersHorizontal,
 } from 'lucide-react'
 import { completedParts, newDocument, asModel } from './templates'
 import { openDrafts } from './library'
@@ -13,6 +13,8 @@ import { createDocx } from './export'
 import { coverPng } from './landscape'
 import Editor, { Steps } from './Editor'
 import Preview from './Preview'
+import ProjectPage from './ProjectPage'
+import { defaultProject, defaultSubject } from './projectModel'
 import { compactCover } from './cover'
 import { Dialog, DocumentsDialog, DownloadDialog, HelpDialog, PreviewDialog, TemplateDialog, TitleDialog } from './Dialogs'
 import logo from './logo.svg?inline'
@@ -20,7 +22,7 @@ import './style.css'
 
 document.querySelector('link[rel="icon"]').href = logo
 
-function Header({open, create, legacy}) {
+function Header({open, create, legacy, projectPage, changePage}) {
   return <header className="header">
     <div className="container topbar">
       <div className="brand"><img src={logo} width="38" height="40" alt=""/>Hujjat<span>Pro</span></div>
@@ -28,6 +30,8 @@ function Header({open, create, legacy}) {
       <nav className="main-menu" aria-label="Asosiy menyu">
         <button onClick={()=>open('documents')} aria-label="Hujjatlarim"><FolderOpen/><span>Hujjatlarim</span></button>
         {legacy && <button onClick={()=>open('templates')} aria-label="Shablonlar"><LayoutGrid/><span>Shablonlar</span></button>}
+        <button className="project-nav" aria-label="Loyiha tanlash" aria-current={projectPage ? 'page' : undefined}
+          onClick={()=>changePage(true)}><SlidersHorizontal/><span>Loyiha tanlash</span></button>
       </nav>
       <button className="help-btn" aria-label="Yordam" onClick={()=>open('help')}><CircleHelp/><span>Yordam</span></button>
       <button className="btn new-btn" onClick={create} aria-label="Yangi hujjat"><Plus/><span>Yangi hujjat</span></button>
@@ -37,6 +41,9 @@ function Header({open, create, legacy}) {
 
 function App({drafts}) {
   const [docs,setDocs] = useState(drafts.docs)
+  const [projectPage, setProjectPage] = useState(() => window.location.hash === '#loyiha')
+  const [project, setProject] = useState(defaultProject)
+  const [subject, setSubject] = useState(defaultSubject)
   const doc = docs[0]
   const [page,setPage] = useState(doc.step)
   const [modal,open] = useState(null)
@@ -55,7 +62,12 @@ function App({drafts}) {
     drafts.save(docs).then(ok => { if (current) setSaved(ok) })
     return () => {current = false}
   },[docs,drafts])
-  useEffect(()=>{document.title=title + ' — HujjatPro'},[title])
+  useEffect(() => {
+    const sync = () => setProjectPage(window.location.hash === '#loyiha')
+    window.addEventListener('hashchange', sync)
+    return () => window.removeEventListener('hashchange', sync)
+  },[])
+  useEffect(()=>{document.title=(projectPage ? 'Loyiha tanlash' : title) + ' — HujjatPro'},[title, projectPage])
   useEffect(()=>{
     if (!notice) return
     const timer = setTimeout(()=>setNotice(''), 3400)
@@ -81,8 +93,18 @@ function App({drafts}) {
     setNotice('Hujjat bo‘limga qo‘shildi')
   }
 
-  function create() {
-    showDocuments([newDocument(), ...docs])
+  function changePage(showProject) {
+    const url = new URL(window.location.href)
+    url.hash = showProject ? 'loyiha' : ''
+    if (url.href !== window.location.href) window.history.pushState(null, '', url)
+    setProjectPage(showProject)
+    close()
+    window.scrollTo({top:0})
+  }
+
+  function create(draft = newDocument()) {
+    showDocuments([draft, ...docs])
+    changePage(false)
   }
 
   function navigate(step) {
@@ -139,8 +161,9 @@ function App({drafts}) {
   </button>
 
   return <>
-    <Header open={open} create={create} legacy={!course}/>
-    <main className="container">
+    <Header open={open} create={()=>create()} legacy={!course && !projectPage} projectPage={projectPage} changePage={changePage}/>
+    {projectPage ? <ProjectPage project={project} setProject={setProject} subject={subject} setSubject={setSubject}
+      onBack={()=>changePage(false)} onCreate={create}/> : <main className="container">
       <div className="title-row">
         <div className="document-title">
           <h1 title={title}>{title}</h1>
@@ -163,12 +186,12 @@ function App({drafts}) {
         <Editor doc={doc} update={update} updatePart={updatePart} navigate={navigate} download={requestDownload} busy={busy} openUpload={()=>open('upload')}/>
         <Preview key={doc.id} model={model} page={page} setPage={setPage} expand={()=>open('preview')}/>
       </div>
-    </main>
+    </main>}
     {modal==='templates' && <TemplateDialog current={doc.template} close={close} select={select}/>}
     {modal==='upload' && <UploadDialog step={doc.step} close={close} add={addTemplate}/>}
     {modal==='documents' && <DocumentsDialog docs={docs} close={close}
-      choose={index=>showDocuments([docs[index],...docs.filter((_,i)=>i!==index)])}
-      remove={id=>showDocuments(docs.filter(item=>item.id!==id))} create={create}/>}
+      choose={index=>{showDocuments([docs[index],...docs.filter((_,i)=>i!==index)]); changePage(false)}}
+      remove={id=>showDocuments(docs.filter(item=>item.id!==id))} create={()=>create()}/>}
     {modal==='rename' && <TitleDialog name={doc.title} close={close} rename={title=>update({title})}/>}
     {modal==='preview' && <PreviewDialog model={model} page={page} setPage={setPage} close={close} downloadButton={downloadButton}/>}
     {modal==='steps' && <Dialog title="Hujjat qismlari" close={close} className="step-dialog">

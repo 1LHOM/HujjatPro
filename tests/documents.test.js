@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { strFromU8, unzipSync } from 'fflate'
 import { newDocument, templates, completedParts, asModel } from '../src/templates.js'
 import { createDocx } from '../src/export.js'
+import { defaultProject, makeProjectDraft } from '../src/projectModel.js'
 
 for (const [key, template] of Object.entries(templates)) {
   test(template.name, async () => {
@@ -87,4 +88,19 @@ test('Rich text and editable structures are written as native Word elements', as
   ]) assert.ok(xml.includes(tag), tag)
   assert.match(strFromU8(zip['word/numbering.xml']), /w:start w:val="3"/)
   assert.ok(strFromU8(zip['word/_rels/document.xml.rels']).includes('https://example.org/'))
+})
+
+test('A project draft carries the selected parameters and tracks unfilled fields', () => {
+  const draft = makeProjectDraft({...defaultProject, base: '11', form: 'dual', hours: '120'}, 'Tarmoq infratuzilmasi')
+  assert.equal(draft.title, 'Tarmoq infratuzilmasi')
+  assert.equal(draft.parts.length, 8)
+  assert.match(draft.parts[1].text, /11-baza[\s\S]+Dual[\s\S]+120 soat/)
+  assert.deepEqual(completedParts(draft), Array(8).fill(false))
+
+  draft.parts[0].content = {type: 'doc', content: [{type: 'paragraph', content: [
+    {type: 'text', text: '[Muassasa'}, {type: 'text', text: ' nomi]', marks: [{type: 'bold'}]},
+  ]}]}
+  assert.equal(completedParts(draft)[0], false)
+  draft.parts[0].content.content[0].content = [{type: 'text', text: 'Tarmoq texnikumi'}]
+  assert.equal(completedParts(draft)[0], true)
 })

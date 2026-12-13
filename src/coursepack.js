@@ -44,8 +44,16 @@ function contentBlocks(part) {
   ].filter(hasContent)
 }
 
+function editorText(node) {
+  const separator = ['paragraph', 'heading'].includes(node.type) ? '' : '\n'
+  return node.text ?? node.content?.map(editorText).join(separator) ?? ''
+}
+
 export function completedCourseParts(doc) {
-  return doc.parts.map(part => contentBlocks(part).length > 0)
+  return doc.parts.map(part => {
+    const text = part.content ? editorText(part.content) : part.text
+    return contentBlocks(part).length > 0 && (!doc.project || !/\[[^\]\n]+\]/.test(text))
+  })
 }
 
 export function courseModel(doc) {
